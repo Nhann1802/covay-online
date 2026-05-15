@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cờ Vây – The Game of Go</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:ital,wght@0,400;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Sans+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #07060a;
+  --bg2:      #0f0d14;
+  --panel:    #161320;
+  --panel2:   #1e1b2a;
+  --gold:     #c89b3c;
+  --gold-lt:  #e8c060;
+  --gold-dk:  #9a7020;
+  --red:      #8b2222;
+  --cream:    #e8d8b8;
+  --cream2:   #a09080;
+  --jade:     #3a8060;
+  --jade-lt:  #5cb88a;
+  --border:   rgba(200,155,60,0.18);
+  --shadow:   rgba(0,0,0,0.9);
+  --ink:      #0a0810;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body {
+  font-family: 'Noto Serif', Georgia, serif;
+  background: var(--bg);
+  color: var(--cream);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(200,155,60,0.07) 0%, transparent 40%),
+    radial-gradient(ellipse at 80% 90%, rgba(58,128,96,0.05) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 50%, rgba(139,34,34,0.04) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── HEADER ── */
+header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,8,18,0.97);
+  backdrop-filter: blur(12px);
+}
+.logo {
+  font-family: 'Philosopher', serif; font-size: 1.6rem; font-weight: 700;
+  color: var(--gold-lt); letter-spacing: 0.04em;
+  text-shadow: 0 0 30px rgba(232,192,96,0.22);
+}
+.logo span {
+  display: block; font-size: 0.62rem; font-weight: 400;
+  font-family: 'Noto Sans JP', sans-serif;
+  color: var(--cream2); letter-spacing: 0.4em; text-transform: uppercase;
+  margin-top: 1px;
+}
+.header-right { display: flex; align-items: center; gap: 8px; }
+.hdr-btn {
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--cream2); padding: 7px 14px; border-radius: 3px;
+  cursor: pointer; font-family: 'Noto Serif', serif; font-size: 0.8rem;
+  transition: all 0.18s; letter-spacing: 0.04em;
+}
+.hdr-btn:hover { border-color: var(--gold); color: var(--gold-lt); background: var(--panel2); }
+.sound-btn {
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--cream2); padding: 7px 11px; border-radius: 3px;
+  cursor: pointer; font-size: 1rem; line-height: 1; transition: all 0.18s;
+}
+.sound-btn:hover { border-color: var(--gold); }
+.sound-btn.muted { opacity: 0.35; }
+
+/* ══ LOBBY ══ */
+#lobby {
+  position: relative; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: calc(100vh - 58px);
+  padding: 40px 20px;
+}
+.lobby-title {
+  font-family: 'Philosopher', serif; font-size: 2.6rem; font-weight: 700;
+  color: var(--gold-lt); text-align: center; margin-bottom: 6px;
+  text-shadow: 0 0 50px rgba(232,192,96,0.3);
+  letter-spacing: 0.06em;
+}
+.lobby-sub {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.7rem; letter-spacing: 0.5em; text-transform: uppercase;
+  color: var(--cream2); text-align: center; margin-bottom: 48px;
+}
+.lobby-deco {
+  width: 120px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 0 auto 48px;
+}
+.lobby-cards {
+  display: flex; gap: 20px; margin-bottom: 36px;
+  flex-wrap: wrap; justify-content: center;
+}
+.lobby-card {
+  width: 200px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 32px 20px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.25s;
+  position: relative; overflow: hidden;
+}
+.lobby-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0; transition: opacity 0.25s;
+}
+.lobby-card:hover { border-color: var(--gold); background: var(--panel2); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+.lobby-card:hover::before { opacity: 1; }
+.lc-icon { font-size: 2.4rem; margin-bottom: 14px; display: block; }
+.lc-title {
+  font-family: 'Philosopher', serif; font-size: 1.05rem; font-weight: 700;
+  color: var(--gold-lt); margin-bottom: 8px;
+}
+.lc-desc { font-size: 0.76rem; color: var(--cream2); line-height: 1.6; }
+
+/* Online badge on card */
+.online-dot {
+  position: absolute; top: 10px; right: 10px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #555; transition: all 0.4s;
+}
+.online-dot.connected { background: var(--jade-lt); box-shadow: 0 0 7px var(--jade-lt); }
+
+/* Difficulty selector */
+#diff-panel {
+  display: none;
+  flex-direction: column; align-items: center; gap: 12px;
+  margin-bottom: 32px;
+}
+#diff-panel.show { display: flex; }
+.diff-title {
+  font-family: 'Philosopher', serif; color: var(--gold); font-size: 0.95rem;
+  letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px;
+}
+.diff-btns { display: flex; gap: 12px; }
+.diff-btn {
+  padding: 10px 28px; border-radius: 4px; cursor: pointer;
+  font-family: 'Philosopher', serif; font-size: 0.9rem; font-weight: 700;
+  letter-spacing: 0.06em; border: 1px solid var(--border);
+  background: var(--panel2); color: var(--cream2);
+  transition: all 0.18s; text-transform: uppercase;
+}
+.diff-btn:hover, .diff-btn.selected {
+  border-color: var(--gold); color: var(--gold-lt);
+  background: linear-gradient(135deg, rgba(200,155,60,0.15), rgba(200,155,60,0.05));
+}
+.diff-btn.selected { box-shadow: 0 0 12px rgba(200,155,60,0.2); }
+
+/* Board size row */
+.lobby-size-row {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+}
+.lobby-size-lbl { font-size: 0.8rem; color: var(--cream2); letter-spacing: 0.06em; }
+.size-btn {
+  padding: 7px 18px; border-radius: 3px; cursor: pointer;
+  font-family: 'Philosopher', serif; font-size: 0.85rem;
+  border: 1px solid var(--border); background: var(--panel2);
+  color: var(--cream2); transition: all 0.18s;
+}
+.size-btn:hover, .size-btn.active {
+  border-color: var(--gold); color: var(--gold-lt); background: var(--panel);
+}
+.lobby-start-btn {
+  padding: 14px 56px; border-radius: 4px; cursor: pointer;
+  font-family: 'Philosopher', serif; font-size: 1rem; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+  border: 1px solid var(--gold-lt); color: #fff;
+  transition: all 0.2s;
+  display: none;
+}
+.lobby-start-btn.show { display: inline-block; }
+.lobby-start-btn:hover { background: linear-gradient(135deg, var(--gold), var(--gold-lt)); box-shadow: 0 0 28px rgba(200,155,60,0.3); }
+.lobby-hist-btn {
+  margin-top: 20px;
+  background: none; border: none; color: var(--cream2);
+  font-family: 'Noto Serif', serif; font-size: 0.8rem;
+  cursor: pointer; letter-spacing: 0.06em; text-decoration: underline;
+  text-decoration-color: rgba(160,144,128,0.4);
+  transition: color 0.18s;
+}
+.lobby-hist-btn:hover { color: var(--gold); }
+
+/* ══ GAME SCREEN ══ */
+#game-screen {
+  display: none;
+  position: relative; z-index: 5;
+  min-height: calc(100vh - 58px);
+}
+.main {
+  display: flex; justify-content: center; align-items: flex-start;
+  gap: 18px; padding: 18px;
+  min-height: calc(100vh - 58px);
+}
+.player-card {
+  width: 186px; flex-shrink: 0;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.player-card.active { border-color: rgba(200,155,60,0.55); box-shadow: 0 0 20px rgba(200,155,60,0.08); }
+.pc-accent { height: 2px; background: transparent; transition: background 0.3s; }
+.player-card.active .pc-accent { background: linear-gradient(90deg, var(--gold), var(--gold-lt)); }
+.pc-head {
+  padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.pc-stone { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+.pc-stone.black {
+  background: radial-gradient(circle at 35% 32%, #7a7a7a, #111 70%);
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.9), inset 0 1px 3px rgba(255,255,255,0.12);
+}
+.pc-stone.white {
+  background: radial-gradient(circle at 35% 32%, #ffffff, #c0c0c0 70%);
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.6), inset 0 1px 3px rgba(255,255,255,0.9);
+}
+.pc-name { font-family: 'Philosopher', serif; font-size: 0.95rem; font-weight: 700; color: var(--cream); }
+.pc-role { font-size: 0.65rem; color: var(--cream2); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+.pc-body { padding: 12px 14px; }
+.stat {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid rgba(200,155,60,0.08); font-size: 0.8rem;
+}
+.stat:last-child { border-bottom: none; }
+.stat-lbl { color: var(--cream2); }
+.stat-val { font-family: 'Philosopher', serif; font-weight: 700; color: var(--gold-lt); }
+.center-area { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.turn-bar {
+  padding: 9px 26px; border-radius: 4px;
+  background: var(--panel); border: 1px solid var(--border);
+  font-family: 'Philosopher', serif; font-size: 0.92rem; letter-spacing: 0.1em;
+  text-align: center; min-width: 230px; transition: all 0.3s;
+}
+.turn-bar.white-turn { border-color: rgba(220,220,220,0.2); color: #f0f0f0; }
+.turn-bar.thinking { color: var(--gold); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:0.7} 50%{opacity:1} }
+.board-frame {
+  border-radius: 4px;
+  box-shadow: 0 0 0 6px #6a4010, 0 0 0 10px #4a2c08, 0 0 60px rgba(0,0,0,0.9);
+}
+canvas#go-board { display: block; cursor: crosshair; max-width: 100%; height: auto; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ctrl-btn {
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--cream); padding: 8px 16px; border-radius: 3px;
+  cursor: pointer; font-family: 'Noto Serif', serif; font-size: 0.8rem;
+  transition: all 0.18s; letter-spacing: 0.04em;
+}
+.ctrl-btn:hover { border-color: var(--gold); color: var(--gold-lt); }
+.ctrl-btn.danger { border-color: rgba(180,40,40,0.2); }
+.ctrl-btn.danger:hover { background: rgba(139,34,34,0.25); border-color: var(--red); color: #ff9090; }
+.ctrl-btn.back-btn { border-color: rgba(92,184,138,0.25); color: var(--jade-lt); }
+.ctrl-btn.back-btn:hover { border-color: var(--jade-lt); background: rgba(58,128,96,0.15); }
+.ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+.right-panel { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+.r-card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.r-title {
+  padding: 9px 14px; font-family: 'Philosopher', serif; font-size: 0.72rem; font-weight: 700;
+  color: var(--gold); letter-spacing: 0.2em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px;
+}
+.r-body { padding: 12px 14px; }
+.move-log { max-height: 200px; overflow-y: auto; font-size: 0.74rem; color: var(--cream2); }
+.move-log::-webkit-scrollbar { width: 3px; }
+.move-log::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+.ml-entry { padding: 3px 0; border-bottom: 1px solid rgba(200,155,60,0.06); display: flex; gap: 6px; }
+.ml-n { color: var(--gold); width: 24px; text-align: right; flex-shrink: 0; font-size: 0.68rem; }
+.ml-t { color: var(--cream); }
+.notif {
+  position: fixed; top: 76px; left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: var(--panel2); border: 1px solid var(--border);
+  border-radius: 4px; padding: 8px 20px;
+  font-family: 'Philosopher', serif; font-size: 0.85rem; color: var(--cream);
+  opacity: 0; transition: all 0.25s; z-index: 300;
+  pointer-events: none; white-space: nowrap;
+}
+.notif.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ══ MODALS ══ */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.88); backdrop-filter: blur(5px);
+  z-index: 200; justify-content: center; align-items: center;
+}
+.overlay.open { display: flex; }
+.modal-box {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 32px; max-width: 500px; width: 92%;
+  position: relative; animation: fadeUp 0.25s ease;
+}
+@keyframes fadeUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-title {
+  font-family: 'Philosopher', serif; font-size: 1.5rem; font-weight: 700;
+  color: var(--gold-lt); text-align: center; margin-bottom: 6px;
+}
+.modal-sub { text-align: center; color: var(--cream2); font-size: 0.86rem; margin-bottom: 18px; }
+.score-grid { display: flex; gap: 14px; margin: 16px 0; }
+.sc-card {
+  flex: 1; background: var(--panel2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 16px; text-align: center;
+}
+.sc-card .sc-lbl { font-family: 'Philosopher', serif; font-size: 0.74rem; color: var(--cream2); margin-bottom: 8px; }
+.sc-card .sc-val { font-family: 'Philosopher', serif; font-size: 1.9rem; font-weight: 700; color: var(--gold-lt); }
+.sc-card.winner { border-color: var(--gold); box-shadow: 0 0 16px rgba(200,155,60,0.15); }
+.modal-note { font-size: 0.76rem; color: var(--cream2); text-align: center; }
+.modal-btns { display: flex; gap: 10px; margin-top: 22px; }
+.m-btn {
+  flex: 1; padding: 11px; border-radius: 4px; cursor: pointer;
+  font-family: 'Philosopher', serif; font-size: 0.85rem; font-weight: 700;
+  letter-spacing: 0.07em; transition: all 0.18s; text-transform: uppercase;
+}
+.m-btn.primary {
+  background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+  border: 1px solid var(--gold-lt); color: #fff;
+}
+.m-btn.primary:hover { background: linear-gradient(135deg, var(--gold), var(--gold-lt)); }
+.m-btn.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--cream); }
+.m-btn.secondary:hover { border-color: var(--gold); color: var(--gold-lt); }
+.m-btn.del { flex: none; padding: 11px 18px; background: rgba(139,34,34,0.2); border: 1px solid rgba(180,50,50,0.3); color: #ff9090; }
+.m-btn.del:hover { background: rgba(139,34,34,0.38); }
+.win-crown { font-size: 2.4rem; text-align: center; display: block; margin-bottom: 8px; }
+.win-reason-badge {
+  display: inline-block; margin: 0 auto 14px;
+  padding: 3px 14px; border-radius: 20px;
+  background: rgba(200,155,60,0.12); border: 1px solid rgba(200,155,60,0.3);
+  font-size: 0.72rem; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.win-reason-wrap { text-align: center; margin-bottom: 6px; }
+.hist-list { max-height: 360px; overflow-y: auto; margin: 14px 0; }
+.hist-list::-webkit-scrollbar { width: 3px; }
+.hist-list::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+.hi {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem;
+}
+.hi:last-child { border-bottom: none; }
+.hi-num { font-family: 'Philosopher', serif; color: var(--cream2); width: 22px; text-align: right; flex-shrink: 0; }
+.hi-stone { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; }
+.hi-stone.black { background: radial-gradient(circle at 35% 32%, #666, #111 70%); }
+.hi-stone.white { background: radial-gradient(circle at 35% 32%, #fff, #ccc 70%); box-shadow: 0 0 3px rgba(0,0,0,0.4); }
+.hi-info { flex: 1; }
+.hi-w { font-weight: 600; color: var(--gold-lt); }
+.hi-d { font-size: 0.7rem; color: var(--cream2); margin-top: 2px; }
+.hi-date { font-size: 0.7rem; color: var(--cream2); white-space: nowrap; }
+.empty-hist { text-align: center; color: var(--cream2); padding: 30px 0; font-size: 0.86rem; }
+
+/* ══ ONLINE MODAL STYLES ══ */
+.online-modal-step { display: none; }
+.online-modal-step.active { display: block; }
+
+.online-tabs {
+  display: flex; border-radius: 4px; overflow: hidden;
+  border: 1px solid var(--border); margin-bottom: 22px;
+}
+.o-tab {
+  flex: 1; padding: 11px; text-align: center; cursor: pointer;
+  font-family: 'Philosopher', serif; font-size: 0.88rem;
+  background: var(--panel2); color: var(--cream2); border: none;
+  transition: all 0.2s; letter-spacing: 0.05em;
+}
+.o-tab.active { background: var(--gold-dk); color: #fff; }
+
+.room-code-box {
+  font-family: 'Philosopher', serif; font-size: 2.8rem; font-weight: 700;
+  color: var(--gold-lt); text-align: center; letter-spacing: 0.35em;
+  padding: 20px 10px; background: var(--panel2); border-radius: 6px;
+  border: 1px solid var(--gold-dk); margin: 14px 0;
+  cursor: pointer; transition: all 0.2s; user-select: all;
+}
+.room-code-box:hover { border-color: var(--gold-lt); box-shadow: 0 0 18px rgba(200,155,60,0.15); }
+.copy-hint { text-align: center; font-size: 0.72rem; color: var(--cream2); margin-top: -8px; margin-bottom: 10px; }
+
+.room-inp {
+  width: 100%; padding: 14px; font-family: 'Philosopher', serif;
+  font-size: 1.6rem; letter-spacing: 0.3em; text-align: center;
+  text-transform: uppercase; background: var(--panel2);
+  border: 1px solid var(--border); color: var(--gold-lt);
+  border-radius: 6px; outline: none; margin: 10px 0 4px;
+}
+.room-inp:focus { border-color: var(--gold); }
+.o-status { font-size: 0.82rem; padding: 6px 0; min-height: 26px; text-align: center; }
+.o-status.ok  { color: var(--jade-lt); }
+.o-status.err { color: #ff9090; }
+
+.o-waiting { text-align: center; padding: 10px 0 4px; }
+.o-spinner { font-size: 2rem; animation: spin 2s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.o-info-box {
+  background: var(--panel2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 12px 16px; margin: 10px 0;
+  font-size: 0.78rem; color: var(--cream2); line-height: 1.7; text-align: center;
+}
+.o-info-box strong { color: var(--gold-lt); }
+
+/* Connection status bar */
+.conn-bar {
+  display: flex; align-items: center; gap: 6px; justify-content: center;
+  font-size: 0.72rem; color: var(--cream2); margin-bottom: 14px;
+}
+.conn-led {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #555; transition: all 0.4s;
+}
+.conn-led.on { background: var(--jade-lt); box-shadow: 0 0 6px var(--jade-lt); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 860px) {
+  .main { flex-direction: column; align-items: center; padding: 10px; gap: 10px; }
+  .player-card { width: 100%; max-width: 400px; display: flex; align-items: center; }
+  .pc-accent { width: 2px; height: auto; align-self: stretch; }
+  .pc-head { border-bottom: none; border-right: 1px solid var(--border); }
+  .pc-body { padding: 8px 14px; display: flex; gap: 18px; }
+  .stat { flex-direction: column; align-items: flex-start; padding: 2px 0; border: none; font-size: 0.76rem; }
+  .right-panel { width: 100%; max-width: 420px; flex-direction: row; flex-wrap: wrap; }
+  .r-card { flex: 1; min-width: 160px; }
+  .lobby-cards { gap: 12px; }
+  .lobby-card { width: 160px; padding: 24px 14px; }
+  .lobby-title { font-size: 1.9rem; }
+}
+@media (max-width: 500px) {
+  header { padding: 10px 14px; }
+  .logo { font-size: 1.25rem; }
+  .diff-btns { gap: 8px; }
+  .diff-btn { padding: 8px 18px; font-size: 0.82rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="notif" id="notif"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Cờ Vây <span>The Game of Go · 围棋</span></div>
+  <div class="header-right">
+    <button class="hdr-btn" onclick="openHistory()">📜 Lịch Sử</button>
+    <button class="sound-btn" id="snd-btn" onclick="toggleSound()" title="Âm thanh">🔊</button>
+  </div>
+</header>
+
+<!-- ════════════ LOBBY ════════════ -->
+<div id="lobby">
+  <div class="lobby-title">Cờ Vây</div>
+  <div class="lobby-sub">Nghệ thuật chiến lược ngàn năm</div>
+  <div class="lobby-deco"></div>
+
+  <div class="lobby-cards">
+    <div class="lobby-card" id="card-bot" onclick="selectMode('bot')">
+      <span class="lc-icon">🤖</span>
+      <div class="lc-title">Chơi với Máy</div>
+      <div class="lc-desc">Thử thách trí tuệ nhân tạo ở ba cấp độ khó nhau</div>
+    </div>
+    <div class="lobby-card" id="card-2p" onclick="selectMode('2p')">
+      <span class="lc-icon">👥</span>
+      <div class="lc-title">Hai Người Chơi</div>
+      <div class="lc-desc">Đối thủ ngồi cùng bàn, lần lượt đánh trên cùng thiết bị</div>
+    </div>
+    <div class="lobby-card" id="card-online" onclick="selectMode('online')">
+      <div class="online-dot" id="online-dot"></div>
+      <span class="lc-icon">🌐</span>
+      <div class="lc-title">Chơi Online</div>
+      <div class="lc-desc">Thách đấu với bạn bè qua mạng, bất kỳ đâu trên thế giới</div>
+    </div>
+  </div>
+
+  <!-- Difficulty -->
+  <div id="diff-panel">
+    <div class="diff-title">Chọn độ khó</div>
+    <div class="diff-btns">
+      <button class="diff-btn" id="diff-easy"   onclick="selectDiff('easy')">Dễ</button>
+      <button class="diff-btn" id="diff-medium" onclick="selectDiff('medium')">Vừa</button>
+      <button class="diff-btn" id="diff-hard"   onclick="selectDiff('hard')">Khó</button>
+    </div>
+  </div>
+
+  <!-- Board size -->
+  <div class="lobby-size-row">
+    <span class="lobby-size-lbl">Bàn cờ:</span>
+    <button class="size-btn active" id="sz-9"  onclick="selectSize(9)">9×9</button>
+    <button class="size-btn"        id="sz-13" onclick="selectSize(13)">13×13</button>
+    <button class="size-btn"        id="sz-19" onclick="selectSize(19)">19×19</button>
+  </div>
+
+  <button class="lobby-start-btn" id="lobby-start" onclick="startGame()">▶ Bắt đầu</button>
+  <button class="lobby-hist-btn"  onclick="openHistory()">📜 Xem 30 ván gần nhất</button>
+</div>
+
+<!-- ════════════ GAME SCREEN ════════════ -->
+<div id="game-screen">
+  <div class="main">
+    <!-- Black Player Card -->
+    <div class="player-card active" id="card-black">
+      <div class="pc-accent" id="acc-black"></div>
+      <div class="pc-head">
+        <div class="pc-stone black"></div>
+        <div>
+          <div class="pc-name" id="name-black">Đen</div>
+          <div class="pc-role" id="role-black">Người chơi 1</div>
+        </div>
+      </div>
+      <div class="pc-body">
+        <div class="stat"><span class="stat-lbl">Quân bắt</span><span class="stat-val" id="b-cap">0</span></div>
+        <div class="stat"><span class="stat-lbl">Đi trước</span><span class="stat-val">✓</span></div>
+      </div>
+    </div>
+
+    <!-- Center -->
+    <div class="center-area">
+      <div class="turn-bar" id="turn-bar">⚫ Lượt của Đen</div>
+      <div class="board-frame">
+        <canvas id="go-board"></canvas>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn back-btn" id="btn-back"   onclick="backToLobby()">← Sảnh</button>
+        <button class="ctrl-btn"          id="btn-pass">Bỏ lượt</button>
+        <button class="ctrl-btn"          id="btn-undo">⟵ Hoàn tác</button>
+        <button class="ctrl-btn danger"   id="btn-resign">Đầu hàng</button>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel">
+      <!-- White Player Card -->
+      <div class="player-card" id="card-white">
+        <div class="pc-accent" id="acc-white"></div>
+        <div class="pc-head">
+          <div class="pc-stone white"></div>
+          <div>
+            <div class="pc-name" id="name-white">Trắng</div>
+            <div class="pc-role" id="role-white">Người chơi 2</div>
+          </div>
+        </div>
+        <div class="pc-body">
+          <div class="stat"><span class="stat-lbl">Quân bắt</span><span class="stat-val" id="w-cap">0</span></div>
+          <div class="stat"><span class="stat-lbl">Komi</span><span class="stat-val">7.5</span></div>
+        </div>
+      </div>
+      <!-- Info card -->
+      <div class="r-card">
+        <div class="r-title">ℹ Thông tin</div>
+        <div class="r-body">
+          <div class="stat"><span class="stat-lbl">Chế độ</span><span class="stat-val" id="info-mode" style="font-size:0.75rem">—</span></div>
+          <div class="stat"><span class="stat-lbl">Bàn cờ</span><span class="stat-val" id="info-size">—</span></div>
+          <div class="stat"><span class="stat-lbl">Số nước</span><span class="stat-val" id="info-moves">0</span></div>
+        </div>
+      </div>
+      <!-- Move Log -->
+      <div class="r-card">
+        <div class="r-title">📋 Nước đi</div>
+        <div class="r-body" style="padding:8px 10px;">
+          <div class="move-log" id="move-log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ ONLINE ROOM MODAL ════════════ -->
+<div class="overlay" id="modal-online">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-title">🌐 Chơi Online</div>
+
+    <!-- Connection bar -->
+    <div class="conn-bar">
+      <div class="conn-led" id="conn-led"></div>
+      <span id="conn-txt">Đang kết nối...</span>
+    </div>
+
+    <!-- Step 1: Create or Join -->
+    <div id="online-step-1" class="online-modal-step active">
+      <div class="online-tabs">
+        <button class="o-tab active" id="tab-create" onclick="switchOnlineTab('create')">➕ Tạo phòng</button>
+        <button class="o-tab"        id="tab-join"   onclick="switchOnlineTab('join')">🔗 Tham gia</button>
+      </div>
+
+      <!-- Create panel -->
+      <div id="panel-create">
+        <div class="modal-sub" style="margin-bottom:12px">Chọn kích cỡ bàn cờ</div>
+        <div class="lobby-size-row" style="justify-content:center;margin-bottom:20px">
+          <button class="size-btn active" id="osz-9"  onclick="selectOnlineSize(9)">9×9</button>
+          <button class="size-btn"        id="osz-13" onclick="selectOnlineSize(13)">13×13</button>
+          <button class="size-btn"        id="osz-19" onclick="selectOnlineSize(19)">19×19</button>
+        </div>
+        <div class="o-info-box">Bạn sẽ chơi <strong>⚫ Đen</strong> và đi trước.<br>Bạn bè của bạn sẽ tham gia bằng mã phòng.</div>
+        <div class="modal-btns" style="margin-top:16px">
+          <button class="m-btn primary"    onclick="doCreateRoom()">Tạo phòng mới</button>
+          <button class="m-btn secondary"  onclick="closeOnlineModal()">Hủy</button>
+        </div>
+      </div>
+
+      <!-- Join panel -->
+      <div id="panel-join" style="display:none">
+        <div class="modal-sub" style="margin-bottom:4px">Nhập mã phòng (6 ký tự) từ bạn của bạn</div>
+        <input class="room-inp" id="join-code-inp" maxlength="6" placeholder="XXXXXX"
+               oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
+               onkeydown="if(event.key==='Enter')doJoinRoom()">
+        <div class="o-status" id="join-status"></div>
+        <div class="o-info-box">Bạn sẽ chơi <strong>⚪ Trắng</strong> khi tham gia phòng.</div>
+        <div class="modal-btns" style="margin-top:12px">
+          <button class="m-btn primary"   onclick="doJoinRoom()">Tham gia</button>
+          <button class="m-btn secondary" onclick="closeOnlineModal()">Hủy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Waiting for opponent (creator) -->
+    <div id="online-step-2" class="online-modal-step">
+      <div class="modal-sub">Bạn chơi <strong style="color:var(--gold-lt)">⚫ Đen</strong> – gửi mã phòng này cho đối thủ:</div>
+      <div class="room-code-box" id="room-code-display" onclick="copyRoomCode()" title="Nhấn để sao chép">——————</div>
+      <div class="copy-hint">👆 Nhấn vào mã để sao chép</div>
+      <div class="o-waiting">
+        <div class="o-spinner">⏳</div>
+        <div style="margin-top:8px;font-size:0.8rem;color:var(--cream2)">Đang chờ đối thủ tham gia...</div>
+      </div>
+      <div class="modal-btns" style="margin-top:16px">
+        <button class="m-btn secondary" onclick="cancelRoom()">Hủy phòng</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════ GAME OVER MODAL ════════════ -->
+<div class="overlay" id="modal-gameover">
+  <div class="modal-box">
+    <span class="win-crown" id="mo-crown">🏆</span>
+    <div class="modal-title" id="mo-title">Kết thúc</div>
+    <div class="win-reason-wrap"><span class="win-reason-badge" id="mo-reason">Tính điểm</span></div>
+    <div class="modal-sub" id="mo-sub"></div>
+    <div class="score-grid" id="mo-scores" style="display:none">
+      <div class="sc-card" id="sc-b">
+        <div class="sc-lbl">⚫ ĐEN</div>
+        <div class="sc-val" id="sc-bv">0</div>
+      </div>
+      <div class="sc-card" id="sc-w">
+        <div class="sc-lbl">⚪ TRẮNG</div>
+        <div class="sc-val" id="sc-wv">0</div>
+      </div>
+    </div>
+    <div class="modal-note" id="mo-note"></div>
+    <div class="modal-btns">
+      <button class="m-btn primary"   onclick="resetForNewGame()">↺ Ván Mới</button>
+      <button class="m-btn secondary" onclick="returnToLobby()">← Về Sảnh</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ HISTORY MODAL ════════════ -->
+<div class="overlay" id="modal-hist">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="modal-title">📜 30 Ván Gần Nhất</div>
+    <div class="hist-list" id="hist-list"></div>
+    <div class="modal-btns">
+      <button class="m-btn secondary" onclick="closeHistory()">Đóng</button>
+      <button class="m-btn del"       onclick="clearHistory()">Xóa tất cả</button>
+    </div>
+  </div>
+</div>
+
+<!-- Socket.io (served by Node.js server automatically) -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+// ══════════════════════════════════════
+//  AUDIO ENGINE
+// ══════════════════════════════════════
+let actx = null, soundOn = true;
+function ensureCtx() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+}
+function tone(freq, dur, vol=0.35, type='sine', delay=0) {
+  if (!soundOn || !actx) return;
+  try {
+    const t=actx.currentTime+delay, o=actx.createOscillator(), g=actx.createGain();
+    o.connect(g); g.connect(actx.destination); o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.005);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.start(t); o.stop(t+dur+0.01);
+  } catch(e){}
+}
+function noise(freq, dur, vol=0.35, delay=0) {
+  if (!soundOn || !actx) return;
+  try {
+    const t=actx.currentTime+delay, sz=Math.floor(actx.sampleRate*dur);
+    const buf=actx.createBuffer(1,sz,actx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<sz;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/sz,2.5);
+    const src=actx.createBufferSource(); src.buffer=buf;
+    const flt=actx.createBiquadFilter(); flt.type='bandpass'; flt.frequency.value=freq; flt.Q.value=0.7;
+    const g=actx.createGain(); g.gain.value=vol;
+    src.connect(flt); flt.connect(g); g.connect(actx.destination); src.start(t);
+  } catch(e){}
+}
+const sfx = {
+  black()   { noise(160,0.08,0.55); tone(160,0.07,0.12,'triangle'); },
+  white()   { noise(290,0.06,0.45); tone(290,0.05,0.10,'triangle'); },
+  capture(n){ for(let i=0;i<Math.min(n,5);i++) noise(220+Math.random()*100,0.04,0.28,i*0.065); },
+  pass()    { tone(200,0.18,0.12); tone(155,0.14,0.10,'sine',0.09); },
+  illegal() { tone(140,0.08,0.18,'square'); },
+  win()     { [[523,0],[659,0.12],[784,0.24],[1046,0.38]].forEach(([f,d])=>tone(f,0.55,0.18,'sine',d)); tone(392,0.8,0.1,'sine',0.18); },
+  lose()    { [[300,0],[240,0.15],[185,0.32]].forEach(([f,d])=>tone(f,0.35,0.15,'triangle',d)); },
+  start()   { [[523,0],[659,0.11],[784,0.22]].forEach(([f,d])=>tone(f,0.28,0.12,'sine',d)); },
+  undo()    { tone(440,0.12,0.1,'sine'); tone(360,0.1,0.08,'sine',0.06); },
+  resign()  { [[350,0],[280,0.12],[220,0.25]].forEach(([f,d])=>tone(f,0.3,0.12,'triangle',d)); },
+};
+function toggleSound() {
+  soundOn=!soundOn;
+  const b=document.getElementById('snd-btn');
+  b.textContent=soundOn?'🔊':'🔇'; b.classList.toggle('muted',!soundOn);
+}
+
+// ══════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════
+function getHist() { try { return JSON.parse(localStorage.getItem('coway_hist30')||'[]'); } catch { return []; } }
+function saveHist(r) {
+  let h=getHist(); h.unshift(r);
+  if(h.length>30) h=h.slice(0,30);
+  localStorage.setItem('coway_hist30',JSON.stringify(h));
+}
+function openHistory() {
+  const list=document.getElementById('hist-list'), h=getHist();
+  const reasonIcon = r => r==='Không còn nước'?'🚫':r==='Đầu hàng'?'🏳️':'📊';
+  list.innerHTML = h.length===0
+    ? '<div class="empty-hist">Chưa có ván cờ nào được lưu</div>'
+    : h.map((e,i)=>`
+      <div class="hi">
+        <div class="hi-num">${i+1}</div>
+        <div class="hi-stone ${e.wc}"></div>
+        <div class="hi-info">
+          <div class="hi-w">${e.w} thắng</div>
+          <div class="hi-d">${e.mode} · Bàn ${e.sz}×${e.sz} · ${reasonIcon(e.reason)} ${e.reason}</div>
+        </div>
+        <div class="hi-date">${e.date}</div>
+      </div>`).join('');
+  document.getElementById('modal-hist').classList.add('open');
+}
+function closeHistory() { document.getElementById('modal-hist').classList.remove('open'); }
+function clearHistory()  { localStorage.removeItem('coway_hist30'); openHistory(); }
+
+// ══════════════════════════════════════
+//  ONLINE / SOCKET STATE
+// ══════════════════════════════════════
+let socket        = null;
+let isOnlineMode  = false;
+let myOnlineColor = null;   // BLACK or WHITE constant
+let onlineSize    = 9;
+
+function setConnLed(on, txt) {
+  const led = document.getElementById('conn-led');
+  const ctxt = document.getElementById('conn-txt');
+  led.classList.toggle('on', on);
+  if (ctxt) ctxt.textContent = txt;
+  document.getElementById('online-dot').classList.toggle('connected', on);
+}
+
+function initSocket() {
+  if (socket && socket.connected) return;
+
+  // Disconnect stale socket
+  if (socket) { socket.disconnect(); socket = null; }
+
+  socket = io();
+
+  socket.on('connect', () => {
+    setConnLed(true, 'Đã kết nối máy chủ');
+  });
+  socket.on('disconnect', () => {
+    setConnLed(false, 'Mất kết nối');
+  });
+  socket.on('connect_error', () => {
+    setConnLed(false, 'Không thể kết nối');
+  });
+
+  // ── Room events ──
+  socket.on('room-created', ({ code }) => {
+    document.getElementById('room-code-display').textContent = code;
+    showOnlineStep(2);
+  });
+
+  socket.on('join-error', ({ msg }) => {
+    const el = document.getElementById('join-status');
+    el.textContent = '⚠ ' + msg;
+    el.className = 'o-status err';
+  });
+
+  socket.on('game-start', ({ color, size }) => {
+    myOnlineColor = color === 'black' ? BLACK : WHITE;
+    isOnlineMode  = true;
+    lobbySize     = size;
+    closeOnlineModal();
+    // Update size buttons to reflect server size
+    [9,13,19].forEach(x => document.getElementById('sz-'+x).classList.toggle('active', x===size));
+    startOnlineGame();
+  });
+
+  // ── Opponent events ──
+  socket.on('opponent-move', ({ x, y }) => {
+    playMove(x, y, true);
+  });
+
+  socket.on('opponent-pass', () => {
+    handlePass(true);
+  });
+
+  socket.on('opponent-resign', () => {
+    // Opponent resigned → they lose
+    const opponentColor = myOnlineColor === BLACK ? WHITE : BLACK;
+    if (!dead) endGame(opponentColor);
+  });
+
+  socket.on('opponent-disconnected', () => {
+    if (!dead) {
+      showNotif('⚠️ Đối thủ đã mất kết nối!');
+      dead = true; updateUI();
+    }
+  });
+}
+
+// ── Online UI helpers ──
+function openOnlineModal() {
+  setConnLed(false, 'Đang kết nối...');
+  document.getElementById('join-status').textContent = '';
+  document.getElementById('join-status').className = 'o-status';
+  document.getElementById('join-code-inp').value = '';
+  showOnlineStep(1);
+  switchOnlineTab('create');
+  document.getElementById('modal-online').classList.add('open');
+  initSocket();
+}
+function closeOnlineModal() {
+  document.getElementById('modal-online').classList.remove('open');
+}
+function showOnlineStep(n) {
+  document.querySelectorAll('.online-modal-step').forEach(el => el.classList.remove('active'));
+  document.getElementById('online-step-' + n).classList.add('active');
+}
+function switchOnlineTab(tab) {
+  document.getElementById('tab-create').classList.toggle('active', tab === 'create');
+  document.getElementById('tab-join').classList.toggle('active', tab === 'join');
+  document.getElementById('panel-create').style.display = tab === 'create' ? 'block' : 'none';
+  document.getElementById('panel-join').style.display   = tab === 'join'   ? 'block' : 'none';
+}
+function selectOnlineSize(s) {
+  onlineSize = s;
+  [9,13,19].forEach(x => document.getElementById('osz-'+x).classList.toggle('active', x===s));
+}
+function doCreateRoom() {
+  if (!socket || !socket.connected) {
+    document.getElementById('conn-txt').textContent = 'Chưa kết nối – thử lại...';
+    initSocket();
+    return;
+  }
+  socket.emit('create-room', { size: onlineSize });
+}
+function doJoinRoom() {
+  const code = document.getElementById('join-code-inp').value.trim().toUpperCase();
+  const el   = document.getElementById('join-status');
+  if (code.length !== 6) {
+    el.textContent = '⚠ Mã phòng phải có đúng 6 ký tự.';
+    el.className = 'o-status err';
+    return;
+  }
+  if (!socket || !socket.connected) {
+    el.textContent = '⚠ Chưa kết nối máy chủ.';
+    el.className = 'o-status err';
+    return;
+  }
+  el.textContent = '⏳ Đang tham gia...';
+  el.className = 'o-status';
+  socket.emit('join-room', { code });
+}
+function copyRoomCode() {
+  const code = document.getElementById('room-code-display').textContent;
+  navigator.clipboard.writeText(code)
+    .then(() => showNotif('✅ Đã sao chép mã: ' + code))
+    .catch(() => prompt('Sao chép mã phòng:', code));
+}
+function cancelRoom() {
+  if (socket) { socket.disconnect(); socket = null; }
+  isOnlineMode  = false;
+  myOnlineColor = null;
+  closeOnlineModal();
+  // Deselect card
+  document.getElementById('card-online').style.borderColor = '';
+  setConnLed(false, 'Đã hủy');
+}
+
+// ── Start online game ──
+function startOnlineGame() {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  size = lobbySize;
+  mode = 'online';
+  initGame();
+  ensureCtx(); sfx.start();
+  const myLabel = myOnlineColor === BLACK ? '⚫ Đen' : '⚪ Trắng';
+  showNotif(`Bạn chơi ${myLabel}${myOnlineColor === BLACK ? ' – Hãy đi trước!' : ' – Chờ đối thủ...'}`);
+}
+
+// ══════════════════════════════════════
+//  LOBBY STATE
+// ══════════════════════════════════════
+let lobbyMode = null;
+let lobbyDiff = null;
+let lobbySize = 9;
+
+function selectMode(m) {
+  lobbyMode = m;
+  document.getElementById('card-bot').style.borderColor    = m === 'bot'    ? 'var(--gold)' : '';
+  document.getElementById('card-2p').style.borderColor     = m === '2p'     ? 'var(--gold)' : '';
+  document.getElementById('card-online').style.borderColor = m === 'online' ? 'var(--gold)' : '';
+  document.getElementById('diff-panel').classList.toggle('show', m === 'bot');
+  if (m === '2p')     { lobbyDiff = null; checkLobbyReady(); }
+  if (m === 'bot')    { document.getElementById('lobby-start').classList.remove('show'); }
+  if (m === 'online') {
+    document.getElementById('lobby-start').classList.remove('show');
+    openOnlineModal();
+  }
+}
+function selectDiff(d) {
+  lobbyDiff = d;
+  ['easy','medium','hard'].forEach(x =>
+    document.getElementById('diff-'+x).classList.toggle('selected', x===d));
+  checkLobbyReady();
+}
+function selectSize(s) {
+  lobbySize = s;
+  [9,13,19].forEach(x => document.getElementById('sz-'+x).classList.toggle('active', x===s));
+}
+function checkLobbyReady() {
+  const ready = lobbyMode === '2p' || (lobbyMode === 'bot' && lobbyDiff);
+  document.getElementById('lobby-start').classList.toggle('show', !!ready);
+}
+function startGame() {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  size = lobbySize;
+  mode = lobbyMode === 'bot' ? ('bot-' + lobbyDiff) : 'pvp';
+  initGame();
+  ensureCtx(); sfx.start();
+}
+function backToLobby() {
+  if (!dead && mhist.length > 0) {
+    if (!confirm('Ván cờ đang diễn ra. Bạn có muốn về sảnh không?')) return;
+  }
+  if (isOnlineMode && socket) { socket.disconnect(); socket = null; }
+  isOnlineMode = false; myOnlineColor = null;
+  returnToLobby();
+}
+function returnToLobby() {
+  closeGameover();
+  if (isOnlineMode && socket) { socket.disconnect(); socket = null; }
+  isOnlineMode = false; myOnlineColor = null;
+  document.getElementById('card-online').style.borderColor = '';
+  setConnLed(false, '');
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('lobby').style.display = 'flex';
+}
+
+// ══════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════
+const EMPTY=0, BLACK=1, WHITE=2, KOMI=7.5;
+const COL='ABCDEFGHJKLMNOPQRST';
+const canvas=document.getElementById('go-board');
+const ctx2=canvas.getContext('2d');
+
+let size, board, cur, prisoners, mhist, passCount, mode, dead, terr, cellSz,
+    ghostX=-1, ghostY=-1, lastMv, mlog, aiGoing;
+
+function dirs() { return [[-1,0],[1,0],[0,-1],[0,1]]; }
+function initBoard() {
+  board=Array.from({length:size},()=>new Array(size).fill(EMPTY));
+  terr =Array.from({length:size},()=>new Array(size).fill(EMPTY));
+}
+function resizeCanvas() {
+  const avW=Math.min(window.innerWidth-(window.innerWidth>860?420:30),600);
+  const avH=window.innerHeight-220;
+  const sz=Math.max(Math.min(avW,avH),220);
+  canvas.width=sz; canvas.height=sz; cellSz=sz/(size+1); draw();
+}
+
+function initGame() {
+  initBoard(); cur=BLACK;
+  prisoners={[BLACK]:0,[WHITE]:0};
+  mhist=[]; passCount=0; dead=false; lastMv=null; mlog=[]; aiGoing=false;
+
+  const bot = isBot();
+  const diffLbl = {'easy':'Dễ','medium':'Vừa','hard':'Khó'}[lobbyDiff]||'';
+
+  if (mode === 'online') {
+    if (myOnlineColor === BLACK) {
+      document.getElementById('name-black').textContent = 'Bạn';
+      document.getElementById('role-black').textContent = '⚫ Đen · Online';
+      document.getElementById('name-white').textContent = 'Đối thủ';
+      document.getElementById('role-white').textContent = '⚪ Trắng · Online';
+    } else {
+      document.getElementById('name-black').textContent = 'Đối thủ';
+      document.getElementById('role-black').textContent = '⚫ Đen · Online';
+      document.getElementById('name-white').textContent = 'Bạn';
+      document.getElementById('role-white').textContent = '⚪ Trắng · Online';
+    }
+    // Disable undo in online mode
+    document.getElementById('btn-undo').disabled = true;
+  } else {
+    document.getElementById('name-black').textContent = 'Đen';
+    document.getElementById('role-black').textContent = 'Người chơi 1';
+    document.getElementById('name-white').textContent = bot ? 'Máy' : 'Trắng';
+    document.getElementById('role-white').textContent = bot ? ('Bot · '+diffLbl) : 'Người chơi 2';
+    document.getElementById('btn-undo').disabled = false;
+  }
+
+  const modeLabels = {
+    'pvp':'Hai người',
+    'bot-easy':'vs Máy (Dễ)','bot-medium':'vs Máy (Vừa)','bot-hard':'vs Máy (Khó)',
+    'online':'🌐 Online'
+  };
+  document.getElementById('info-mode').textContent = modeLabels[mode]||mode;
+  document.getElementById('info-size').textContent = `${size}×${size}`;
+
+  resizeCanvas(); updateUI(); updateLog();
+}
+
+// ── LOGIC ──
+function liberties(x,y,color,brd) {
+  const vis=Array.from({length:size},()=>new Array(size).fill(false));
+  let lib=0, grp=[], q=[{x,y}]; vis[x][y]=true;
+  while(q.length){
+    const c=q.shift(); grp.push(c);
+    for(const [dx,dy] of dirs()){
+      const nx=c.x+dx, ny=c.y+dy;
+      if(nx<0||nx>=size||ny<0||ny>=size||vis[nx][ny]) continue;
+      vis[nx][ny]=true;
+      if(brd[nx][ny]===EMPTY) lib++;
+      else if(brd[nx][ny]===color) q.push({x:nx,y:ny});
+    }
+  }
+  return {lib,grp};
+}
+function isLegal(x,y,color) {
+  if(x<0||x>=size||y<0||y>=size||board[x][y]!==EMPTY) return false;
+  const tb=board.map(r=>[...r]); tb[x][y]=color;
+  const en=color===BLACK?WHITE:BLACK;
+  let cap=false;
+  for(const [dx,dy] of dirs()){
+    const nx=x+dx, ny=y+dy;
+    if(nx<0||nx>=size||ny<0||ny>=size||tb[nx][ny]!==en) continue;
+    const r=liberties(nx,ny,en,tb);
+    if(r.lib===0){ cap=true; for(const p of r.grp) tb[p.x][p.y]=EMPTY; }
+  }
+  const self=liberties(x,y,color,tb);
+  if(self.lib===0&&!cap) return false;
+  const st=JSON.stringify(tb);
+  for(let i=Math.max(0,mhist.length-2);i<mhist.length;i++) if(mhist[i].st===st) return false;
+  return true;
+}
+function applyMove(x,y,color) {
+  board[x][y]=color; const en=color===BLACK?WHITE:BLACK;
+  let cap=0;
+  for(const [dx,dy] of dirs()){
+    const nx=x+dx, ny=y+dy;
+    if(nx<0||nx>=size||ny<0||ny>=size||board[nx][ny]!==en) continue;
+    const r=liberties(nx,ny,en,board);
+    if(r.lib===0){ for(const p of r.grp) board[p.x][p.y]=EMPTY; prisoners[color]+=r.grp.length; cap+=r.grp.length; }
+  }
+  return cap;
+}
+function saveSnap() {
+  mhist.push({st:JSON.stringify(board),p:{...prisoners},cur,lm:lastMv,ml:[...mlog]});
+}
+function legalMoves(color) {
+  const mv=[];
+  for(let i=0;i<size;i++) for(let j=0;j<size;j++) if(isLegal(i,j,color)) mv.push({x:i,y:j});
+  return mv;
+}
+
+// ── PLAY MOVE (fromRemote = true when relayed via socket) ──
+function playMove(x, y, fromRemote=false) {
+  if (dead || aiGoing) return false;
+
+  // Online mode: block if not my turn (unless remote)
+  if (isOnlineMode && !fromRemote && cur !== myOnlineColor) {
+    showNotif('⏳ Chưa phải lượt của bạn!');
+    return false;
+  }
+
+  const color = cur;
+  if (!isLegal(x, y, color)) {
+    if (!fromRemote) sfx.illegal();
+    return false;
+  }
+  saveSnap();
+  lastMv = {x, y};
+  const cap = applyMove(x, y, color);
+  const lbl = `${mlog.length+1}. ${color===BLACK?'⚫':'⚪'} ${COL[x]}${size-y}${cap?` [×${cap}]`:''}`;
+  mlog.push(lbl);
+  cap > 0 ? sfx.capture(cap) : (color===BLACK ? sfx.black() : sfx.white());
+  passCount = 0;
+  cur = color===BLACK ? WHITE : BLACK;
+  document.getElementById('info-moves').textContent = mlog.length;
+  updateUI(); draw(); updateLog();
+
+  // Emit to opponent (only for our own move in online mode)
+  if (isOnlineMode && !fromRemote && socket) {
+    socket.emit('make-move', { x, y });
+  }
+
+  // Check if next player has any legal moves
+  if (!dead) {
+    const nextMoves = legalMoves(cur);
+    if (nextMoves.length === 0) {
+      setTimeout(() => endGame(null, 'no-moves', cur===BLACK ? WHITE : BLACK), 400);
+      return true;
+    }
+  }
+  if (!dead && isBot() && cur===WHITE) { aiGoing=true; updateUI(); setTimeout(doAI,380+Math.random()*320); }
+  return true;
+}
+
+// ── AI ──
+function isBot() { return mode.startsWith('bot'); }
+function capAt(x,y,ec,tb) {
+  let n=0;
+  for(const [dx,dy] of dirs()){
+    const nx=x+dx, ny=y+dy;
+    if(nx<0||nx>=size||ny<0||ny>=size||tb[nx][ny]!==ec) continue;
+    const r=liberties(nx,ny,ec,tb); if(r.lib===0) n+=r.grp.length;
+  }
+  return n;
+}
+function saveAt(x,y,color,tb) {
+  let s=0;
+  for(const [dx,dy] of dirs()){
+    const nx=x+dx, ny=y+dy;
+    if(nx<0||nx>=size||ny<0||ny>=size||board[nx][ny]!==color) continue;
+    if(liberties(nx,ny,color,board).lib===1) s+=liberties(nx,ny,color,tb).grp.length;
+  }
+  return s;
+}
+function threatsAt(x,y,ec,tb) {
+  let t=0;
+  for(const [dx,dy] of dirs()){
+    const nx=x+dx, ny=y+dy;
+    if(nx<0||nx>=size||ny<0||ny>=size||tb[nx][ny]!==ec) continue;
+    const r=liberties(nx,ny,ec,tb); if(r.lib===1) t+=r.grp.length;
+  }
+  return t;
+}
+function influence(x,y,tb) {
+  let s=0;
+  for(let i=Math.max(0,x-3);i<=Math.min(size-1,x+3);i++)
+    for(let j=Math.max(0,y-3);j<=Math.min(size-1,y+3);j++){
+      const d=Math.abs(i-x)+Math.abs(j-y);
+      if(tb[i][j]===WHITE) s+=(4-d);
+      if(tb[i][j]===BLACK) s-=(4-d)*0.6;
+    }
+  return s;
+}
+function scoreMove(m,diff) {
+  const tb=board.map(r=>[...r]); tb[m.x][m.y]=WHITE; const en=BLACK;
+  const cap=capAt(m.x,m.y,en,tb);
+  if(cap>0&&diff!=='easy') return 2000+cap*60;
+  let s=Math.random()*(diff==='easy'?8:diff==='medium'?4:2);
+  if(diff==='easy'){
+    const cx=m.x-(size-1)/2, cy=m.y-(size-1)/2;
+    s+=Math.max(0,size/2-Math.sqrt(cx*cx+cy*cy)); return s;
+  }
+  if(diff==='medium'){
+    if(cap>0) s+=1000+cap*10;
+    s+=saveAt(m.x,m.y,WHITE,tb)*15;
+    s+=liberties(m.x,m.y,WHITE,tb).lib*2; return s;
+  }
+  s+=saveAt(m.x,m.y,WHITE,tb)*28;
+  s+=threatsAt(m.x,m.y,en,tb)*18;
+  s+=liberties(m.x,m.y,WHITE,tb).lib*3;
+  s+=influence(m.x,m.y,tb)*1.2;
+  const cx=m.x-(size-1)/2, cy=m.y-(size-1)/2;
+  s+=Math.max(0,size/2-Math.sqrt(cx*cx+cy*cy))*1.5; return s;
+}
+function doAI() {
+  if(dead){ aiGoing=false; return; }
+  const diff=mode.split('-')[1];
+  const moves=legalMoves(WHITE);
+  aiGoing=false;
+  if(!moves.length){ endGame(null,'no-moves',BLACK); return; }
+  const scored=moves.map(m=>({m,s:scoreMove(m,diff)})).sort((a,b)=>b.s-a.s);
+  const pool=diff==='easy'?Math.min(moves.length,8):diff==='medium'?Math.min(moves.length,3):1;
+  const pick=scored[Math.floor(Math.random()*pool)].m;
+  playMove(pick.x,pick.y);
+}
+
+// ── GAME FLOW ──
+function undo() {
+  if (!mhist.length||dead||aiGoing||isOnlineMode) return;
+  let steps=(isBot()&&cur===BLACK&&mhist.length>=2)?2:1;
+  if(mhist.length<steps) steps=1;
+  for(let i=0;i<steps&&mhist.length;i++){
+    const s=mhist.pop();
+    board=JSON.parse(s.st); prisoners={...s.p}; cur=s.cur; lastMv=s.lm; mlog=[...s.ml];
+  }
+  passCount=0; sfx.undo(); updateUI(); draw(); updateLog();
+  document.getElementById('info-moves').textContent=mlog.length;
+  showNotif('Đã hoàn tác');
+}
+
+// ── PASS (fromRemote = true when relayed via socket) ──
+function handlePass(fromRemote=false) {
+  if (dead || aiGoing) return;
+  // Online: only pass if it's my turn (or if it's remote)
+  if (isOnlineMode && !fromRemote && cur !== myOnlineColor) return;
+
+  saveSnap();
+  const who = cur;
+  passCount++;
+  mlog.push(`${mlog.length+1}. ${who===BLACK?'⚫':'⚪'} PASS`);
+  sfx.pass();
+  cur = cur===BLACK ? WHITE : BLACK;
+  showNotif(`${who===BLACK?'⚫ Đen':'⚪ Trắng'} bỏ lượt`);
+  document.getElementById('info-moves').textContent = mlog.length;
+  updateUI(); draw(); updateLog();
+
+  // Emit to opponent
+  if (isOnlineMode && !fromRemote && socket) {
+    socket.emit('pass-move');
+  }
+
+  if (passCount >= 2) { endGame(); }
+  else if (!isOnlineMode && isBot() && cur===WHITE) {
+    aiGoing=true; updateUI(); setTimeout(doAI,560);
+  }
+}
+
+function calcScore() {
+  const vis=Array.from({length:size},()=>new Array(size).fill(false));
+  let bA=0, wA=0;
+  terr=Array.from({length:size},()=>new Array(size).fill(EMPTY));
+  for(let i=0;i<size;i++) for(let j=0;j<size;j++){
+    if(board[i][j]===BLACK) bA++;
+    else if(board[i][j]===WHITE) wA++;
+  }
+  for(let i=0;i<size;i++) for(let j=0;j<size;j++){
+    if(board[i][j]!==EMPTY||vis[i][j]) continue;
+    const q=[{x:i,y:j}], nodes=[]; let tB=false, tW=false;
+    vis[i][j]=true;
+    while(q.length){
+      const c=q.shift(); nodes.push(c);
+      for(const [dx,dy] of dirs()){
+        const nx=c.x+dx, ny=c.y+dy;
+        if(nx<0||nx>=size||ny<0||ny>=size) continue;
+        if(board[nx][ny]===BLACK) tB=true;
+        else if(board[nx][ny]===WHITE) tW=true;
+        else if(!vis[nx][ny]){ vis[nx][ny]=true; q.push({x:nx,y:ny}); }
+      }
+    }
+    if(tB&&!tW){ bA+=nodes.length; for(const n of nodes) terr[n.x][n.y]=BLACK; }
+    else if(tW&&!tB){ wA+=nodes.length; for(const n of nodes) terr[n.x][n.y]=WHITE; }
+  }
+  return {b:bA, w:wA+KOMI};
+}
+
+function endGame(resignColor=null, reason=null, noMoveWinner=null) {
+  dead=true;
+  const modeLbl={
+    'pvp':'Hai người',
+    'bot-easy':'vs Máy (Dễ)','bot-medium':'vs Máy (Vừa)','bot-hard':'vs Máy (Khó)',
+    'online':'Online'
+  }[mode];
+  let winner, wc, reasonTxt;
+
+  if(resignColor) {
+    wc=resignColor===BLACK?WHITE:BLACK;
+    winner=resignColor===BLACK?'Trắng':'Đen';
+    reasonTxt='Đầu hàng';
+    document.getElementById('mo-crown').textContent='🏳️';
+    document.getElementById('mo-title').textContent=`${winner} Thắng!`;
+    document.getElementById('mo-sub').textContent='Đối thủ đã đầu hàng';
+    document.getElementById('mo-scores').style.display='none';
+    document.getElementById('mo-note').textContent='';
+  } else if(reason==='no-moves') {
+    wc=noMoveWinner;
+    winner=noMoveWinner===BLACK?'Đen':'Trắng';
+    reasonTxt='Không còn nước';
+    const loser=noMoveWinner===BLACK?'Trắng':'Đen';
+    document.getElementById('mo-crown').textContent='🚫';
+    document.getElementById('mo-title').textContent=`${winner} Thắng!`;
+    document.getElementById('mo-sub').textContent=`${loser} không còn nước đi hợp lệ`;
+    document.getElementById('mo-scores').style.display='none';
+    document.getElementById('mo-note').textContent='';
+  } else {
+    const sc=calcScore();
+    wc=sc.b>sc.w?BLACK:WHITE;
+    winner=sc.b>sc.w?'Đen':'Trắng';
+    reasonTxt='Tính điểm';
+    document.getElementById('mo-crown').textContent='🏆';
+    document.getElementById('mo-title').textContent=`${winner} Thắng!`;
+    document.getElementById('mo-sub').textContent='Hai bên bỏ lượt liên tiếp';
+    document.getElementById('mo-scores').style.display='flex';
+    document.getElementById('sc-bv').textContent=sc.b;
+    document.getElementById('sc-wv').textContent=sc.w.toFixed(1);
+    document.getElementById('sc-b').classList.toggle('winner',sc.b>sc.w);
+    document.getElementById('sc-w').classList.toggle('winner',sc.w>sc.b);
+    document.getElementById('mo-note').textContent=`* Luật Trung Quốc · Komi ${KOMI}`;
+    draw();
+  }
+  document.getElementById('mo-reason').textContent=reasonTxt;
+  sfx[wc===BLACK?'win':'lose']();
+  saveHist({w:winner, wc:wc===BLACK?'black':'white', mode:modeLbl, sz:size, reason:reasonTxt, date:new Date().toLocaleDateString('vi-VN')});
+  document.getElementById('modal-gameover').classList.add('open');
+}
+
+function closeGameover() { document.getElementById('modal-gameover').classList.remove('open'); }
+
+function resetForNewGame() {
+  closeGameover();
+  // In online mode, can't restart – return to lobby instead
+  if (isOnlineMode) {
+    if (socket) { socket.disconnect(); socket = null; }
+    isOnlineMode = false; myOnlineColor = null;
+    document.getElementById('card-online').style.borderColor = '';
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('lobby').style.display = 'flex';
+    return;
+  }
+  initGame(); ensureCtx(); sfx.start();
+  showNotif('Ván mới bắt đầu!');
+}
+
+// ── RENDER ──
+function draw() {
+  const W=canvas.width;
+  ctx2.clearRect(0,0,W,W);
+  const bg=ctx2.createLinearGradient(0,0,W,W);
+  bg.addColorStop(0,'#d4a040'); bg.addColorStop(0.4,'#c49030'); bg.addColorStop(1,'#b07820');
+  ctx2.fillStyle=bg; ctx2.fillRect(0,0,W,W);
+  ctx2.save(); ctx2.globalAlpha=0.1;
+  for(let i=0;i<W;i+=8){
+    ctx2.beginPath(); ctx2.moveTo(i+Math.sin(i*0.2)*5,0); ctx2.lineTo(i+Math.sin(i*0.2+4)*5,W);
+    ctx2.strokeStyle='rgba(80,40,2,0.9)'; ctx2.lineWidth=1; ctx2.stroke();
+  }
+  ctx2.restore();
+  ctx2.strokeStyle='rgba(50,25,3,0.5)'; ctx2.lineWidth=2;
+  ctx2.strokeRect(cellSz,cellSz,(size-1)*cellSz,(size-1)*cellSz);
+  ctx2.strokeStyle='rgba(0,0,0,0.58)'; ctx2.lineWidth=0.7; ctx2.beginPath();
+  for(let i=0;i<size;i++){
+    ctx2.moveTo((i+1)*cellSz,cellSz); ctx2.lineTo((i+1)*cellSz,size*cellSz);
+    ctx2.moveTo(cellSz,(i+1)*cellSz); ctx2.lineTo(size*cellSz,(i+1)*cellSz);
+  }
+  ctx2.stroke();
+  if(cellSz>15){
+    ctx2.fillStyle='rgba(50,25,3,0.62)';
+    ctx2.font=`${Math.max(8,cellSz*0.3)}px 'Philosopher',serif`;
+    ctx2.textAlign='center'; ctx2.textBaseline='middle';
+    for(let i=0;i<size;i++){
+      ctx2.fillText(COL[i],(i+1)*cellSz,cellSz*0.42);
+      ctx2.fillText(String(size-i),cellSz*0.42,(i+1)*cellSz);
+    }
+  }
+  const stars=size===19?[3,9,15]:size===13?[3,6,9]:[2,4,6];
+  ctx2.fillStyle='rgba(0,0,0,0.8)';
+  for(const si of stars) for(const sj of stars){
+    if(size===9&&!(si===4||sj===4)&&!(si===2&&sj===2)&&!(si===2&&sj===6)&&!(si===6&&sj===2)&&!(si===6&&sj===6)) continue;
+    ctx2.beginPath(); ctx2.arc((si+1)*cellSz,(sj+1)*cellSz,Math.max(2.5,cellSz*0.09),0,2*Math.PI); ctx2.fill();
+  }
+  if(dead){
+    for(let i=0;i<size;i++) for(let j=0;j<size;j++){
+      if(terr[i][j]===BLACK) ctx2.fillStyle='rgba(0,0,0,0.4)';
+      else if(terr[i][j]===WHITE) ctx2.fillStyle='rgba(255,255,255,0.5)';
+      else continue;
+      const s=cellSz*0.34;
+      ctx2.fillRect((i+1)*cellSz-s/2,(j+1)*cellSz-s/2,s,s);
+    }
+  }
+  for(let i=0;i<size;i++) for(let j=0;j<size;j++) if(board[i][j]!==EMPTY) drawStone(i,j,board[i][j]);
+  if(lastMv&&!dead){
+    const lx=(lastMv.x+1)*cellSz, ly=(lastMv.y+1)*cellSz, r=cellSz*0.12;
+    ctx2.beginPath(); ctx2.arc(lx,ly,r,0,2*Math.PI);
+    ctx2.fillStyle=board[lastMv.x][lastMv.y]===BLACK?'rgba(255,255,255,0.8)':'rgba(0,0,0,0.62)';
+    ctx2.fill();
+  }
+  // Ghost preview (not in online opponent's turn)
+  const showGhost = !dead && !aiGoing && ghostX>=0 && ghostX<size && ghostY>=0 && ghostY<size && board[ghostX][ghostY]===EMPTY;
+  const myTurnOnline = !isOnlineMode || cur === myOnlineColor;
+  if(showGhost && myTurnOnline){
+    if(isLegal(ghostX,ghostY,cur)) drawStone(ghostX,ghostY,cur,0.4);
+    else {
+      const gx=(ghostX+1)*cellSz, gy=(ghostY+1)*cellSz;
+      ctx2.beginPath(); ctx2.arc(gx,gy,cellSz*0.22,0,2*Math.PI);
+      ctx2.strokeStyle='rgba(255,80,80,0.5)'; ctx2.lineWidth=2; ctx2.stroke();
+    }
+  }
+  if(aiGoing){ ctx2.fillStyle='rgba(0,0,0,0.16)'; ctx2.fillRect(0,0,W,W); }
+}
+function drawStone(i,j,color,alpha=1) {
+  const cx=(i+1)*cellSz, cy=(j+1)*cellSz, r=cellSz*0.46;
+  ctx2.save(); ctx2.globalAlpha=alpha;
+  ctx2.shadowColor='rgba(0,0,0,0.65)'; ctx2.shadowBlur=cellSz*0.26;
+  ctx2.shadowOffsetX=cellSz*0.06; ctx2.shadowOffsetY=cellSz*0.08;
+  ctx2.beginPath(); ctx2.arc(cx,cy,r,0,2*Math.PI);
+  let g;
+  if(color===BLACK){
+    g=ctx2.createRadialGradient(cx-r*0.32,cy-r*0.32,r*0.04,cx+r*0.1,cy+r*0.1,r);
+    g.addColorStop(0,'rgba(120,120,120,1)'); g.addColorStop(0.35,'rgba(38,38,38,1)'); g.addColorStop(1,'rgba(6,6,6,1)');
+  } else {
+    g=ctx2.createRadialGradient(cx-r*0.32,cy-r*0.32,r*0.04,cx+r*0.1,cy+r*0.1,r);
+    g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.5,'rgba(238,238,238,1)'); g.addColorStop(1,'rgba(188,188,188,1)');
+  }
+  ctx2.fillStyle=g; ctx2.fill(); ctx2.restore();
+}
+
+// ── UI ──
+function updateUI() {
+  const tb=document.getElementById('turn-bar');
+  const cB=document.getElementById('card-black');
+  const cW=document.getElementById('card-white');
+
+  if (isOnlineMode) {
+    const myTurn = cur === myOnlineColor;
+    const myIsBlack = myOnlineColor === BLACK;
+    if (myTurn) {
+      tb.textContent = (myIsBlack ? '⚫ Đen' : '⚪ Trắng') + ' – Lượt của bạn';
+      tb.className = 'turn-bar ' + (myIsBlack ? 'black-turn' : 'white-turn');
+    } else {
+      tb.textContent = (myIsBlack ? '⚪ Trắng' : '⚫ Đen') + ' – Đối thủ đang đi...';
+      tb.className = 'turn-bar thinking';
+    }
+    cB.classList.toggle('active', cur === BLACK);
+    cW.classList.toggle('active', cur === WHITE);
+  } else if (aiGoing) {
+    tb.textContent='🤖 Máy đang suy nghĩ...';
+    tb.className='turn-bar thinking';
+    cB.classList.remove('active'); cW.classList.remove('active');
+  } else if (cur===BLACK) {
+    tb.textContent='⚫ Lượt của Đen';
+    tb.className='turn-bar black-turn';
+    cB.classList.add('active'); cW.classList.remove('active');
+  } else {
+    tb.textContent='⚪ Lượt của Trắng';
+    tb.className='turn-bar white-turn';
+    cW.classList.add('active'); cB.classList.remove('active');
+  }
+  document.getElementById('b-cap').textContent=prisoners[BLACK];
+  document.getElementById('w-cap').textContent=prisoners[WHITE];
+}
+function updateLog() {
+  const el=document.getElementById('move-log');
+  el.innerHTML=mlog.slice(-60).reverse().map(e=>{
+    const [num,...rest]=e.split('. ');
+    return `<div class="ml-entry"><span class="ml-n">${num}.</span><span class="ml-t">${rest.join('. ')}</span></div>`;
+  }).join('');
+}
+function showNotif(msg) {
+  const el=document.getElementById('notif');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2400);
+}
+
+// ── EVENTS ──
+function getBoardXY(clientX, clientY) {
+  const rect=canvas.getBoundingClientRect();
+  const sx=canvas.width/rect.width, sy=canvas.height/rect.height;
+  const x=Math.round(((clientX-rect.left)*sx)/cellSz)-1;
+  const y=Math.round(((clientY-rect.top)*sy)/cellSz)-1;
+  return {x,y};
+}
+canvas.addEventListener('mousemove',e=>{
+  if(dead||aiGoing) return;
+  const {x,y}=getBoardXY(e.clientX,e.clientY);
+  if(x!==ghostX||y!==ghostY){ ghostX=x; ghostY=y; draw(); }
+});
+canvas.addEventListener('mouseleave',()=>{ ghostX=-1; ghostY=-1; draw(); });
+canvas.addEventListener('click',e=>{
+  if(aiGoing) return;
+  ensureCtx();
+  const {x,y}=getBoardXY(e.clientX,e.clientY);
+  if(x>=0&&x<size&&y>=0&&y<size) playMove(x,y);
+});
+canvas.addEventListener('touchend',e=>{
+  e.preventDefault(); if(aiGoing) return;
+  ensureCtx();
+  const t=e.changedTouches[0], {x,y}=getBoardXY(t.clientX,t.clientY);
+  if(x>=0&&x<size&&y>=0&&y<size) playMove(x,y);
+},{passive:false});
+
+document.getElementById('btn-pass').addEventListener('click', () => {
+  ensureCtx(); handlePass();
+});
+document.getElementById('btn-undo').addEventListener('click', () => {
+  ensureCtx(); undo();
+});
+document.getElementById('btn-resign').addEventListener('click', () => {
+  if (dead || aiGoing) return;
+  ensureCtx();
+  if (!confirm('Bạn có chắc muốn đầu hàng?')) return;
+  sfx.resign();
+  if (isOnlineMode && socket) {
+    socket.emit('resign-move');
+    endGame(myOnlineColor); // I resigned
+  } else {
+    endGame(cur);
+  }
+});
+
+document.getElementById('modal-gameover').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeGameover();
+});
+document.getElementById('modal-hist').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeHistory();
+});
+document.getElementById('modal-online').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeOnlineModal();
+});
+window.addEventListener('resize', () => {
+  if (document.getElementById('game-screen').style.display !== 'none') resizeCanvas();
+});
+</script>
+</body>
+</html>
